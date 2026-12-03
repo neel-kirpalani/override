@@ -16,7 +16,7 @@ pros::MotorGroup right_motor_group({19, -20}, pros::MotorGearset::blue);
 pros::Motor toggle_motor(9);
 
 // Cascade
-pros::MotorGroup cascade_motor({7, -15}, pros::MotorGearset::green, pros::MotorUnits::degrees);
+pros::MotorGroup cascade_motor({3, 8, -7}, pros::MotorGearset::green, pros::MotorUnits::degrees);
 
 // Pneumatics 
 pros::adi::DigitalOut claw_angler('A');

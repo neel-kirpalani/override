@@ -5,14 +5,14 @@
 // ===== MEASURE AND EDIT THESE =====
 // Rear sensors (measured)
 constexpr double SENSOR_SPACING_MM        = 266;  // gap between the two rear sensor faces
-constexpr double SENSOR_FROM_BACK_EDGE_MM = 66;   // rear sensor face inset from the back edge
+constexpr double SENSOR_FROM_BACK_EDGE_MM = 55;   // rear sensor face inset from the back edge
 constexpr double CENTER_FROM_BACK_EDGE_MM = 217;  // back edge to the turning center
 constexpr double ANGLE_SIGN = 1.0;                // +1 or -1: flip if the rear angle comes out with the wrong sign
 
 // Side sensors (PLACEHOLDERS until measured)
 // Sideways distance from the turning center to the sensor face (not from the robot's edge)
-constexpr double LEFT_SENSOR_FROM_CENTER_MM  = 150.0;  // PLACEHOLDER
-constexpr double RIGHT_SENSOR_FROM_CENTER_MM = 150.0;  // PLACEHOLDER
+constexpr double LEFT_SENSOR_FROM_CENTER_MM  = 122.301;  
+constexpr double RIGHT_SENSOR_FROM_CENTER_MM = 122.301; 
 // ==================================
 
 // Which field wall the sensor is facing
