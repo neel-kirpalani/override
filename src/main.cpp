@@ -6,6 +6,7 @@
 #include "routines/skills.h"
 #include "subsystems/cascade.h"
 #include "subsystems/screen.h"
+#include "subsystems/wallreset.h"
 #include "mvlib/api.hpp"
 #include "mvlib/Optional/lemlib.hpp"
 
@@ -124,6 +125,14 @@ void opcontrol() {
             toggle_motor.move_voltage(12000);
         } else {
             toggle_motor.move_voltage(0);
+        }
+
+        // TEMP: wall reset test, remove after testing
+        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y)) {
+            bool ok = wall_reset_back(Wall::NEG_Y);
+            lemlib::Pose p = chassis.getPose();
+            printf("[wr] ok=%d x=%.2f y=%.2f theta=%.1f\n", ok, p.x, p.y, p.theta);
+            controller.rumble(ok ? "." : "---");
         }
 
 
