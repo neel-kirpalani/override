@@ -3,6 +3,7 @@
 #include "subsystems/drivetrain.h"
 #include "routines/autons.h"
 #include "subsystems/cascade.h"
+#include "subsystems/wallreset.h"
 
 void angular_PID_tune() {
     chassis.setPose(0, 0, 0);
