@@ -120,6 +120,11 @@ void opcontrol() {
             toggle_holder_state = !toggle_holder_state;
             toggle_holder.set_value(toggle_holder_state);
         }
+        if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2)) {
+            toggle_motor.move_voltage(12000);
+        } else {
+            toggle_motor.move_voltage(0);
+        }
 
 
         // drive controls

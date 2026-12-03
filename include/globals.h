@@ -25,8 +25,5 @@ extern pros::adi::DigitalOut toggle_holder;
 // IMU
 extern pros::Imu imu;
 
-// Distance Sensors
-extern pros::Distance distFront;
-extern pros::Distance distLeft;
-extern pros::Distance distRight;
-
+// Toggle Mech
+extern pros::Motor toggle_motor;

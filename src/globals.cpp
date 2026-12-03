@@ -12,6 +12,9 @@ pros::Controller controller(pros::E_CONTROLLER_MASTER);
 pros::MotorGroup left_motor_group({14,-13}, pros::MotorGearset::blue);
 pros::MotorGroup right_motor_group({19, -20}, pros::MotorGearset::blue);
 
+// Toggle Mech
+pros::Motor toggle_motor(16);
+
 // Cascade
 pros::MotorGroup cascade_motor({14, -15}, pros::MotorGearset::green, pros::MotorUnits::degrees);
 
@@ -21,8 +24,3 @@ pros::adi::DigitalOut toggle_holder('B');
 
 // IMU 
 pros::Imu imu(17);
-
-// Distance Sensors
-
-
-
