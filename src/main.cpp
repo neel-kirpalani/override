@@ -14,6 +14,26 @@
 bool claw_angler_state = false;
 bool toggle_holder_state = false;
 
+// TEMP: wall reset test display, remove after testing
+static char wr_lines[3][16];
+static int wr_next = 3;        // 3 = nothing to print
+static uint32_t wr_last = 0;
+static void wr_show(const char* name, bool ok, char axis, double coord, double theta) {
+    snprintf(wr_lines[0], sizeof(wr_lines[0]), "%s %s", name, ok ? "OK" : "FAIL");
+    if (ok) snprintf(wr_lines[1], sizeof(wr_lines[1]), "%c=%.2f", axis, coord);
+    else    snprintf(wr_lines[1], sizeof(wr_lines[1]), "no change");
+    snprintf(wr_lines[2], sizeof(wr_lines[2]), "th=%.1f", theta);
+    wr_next = 0;
+    wr_last = pros::millis();  // first line waits 60 ms so the rumble goes out first
+}
+static void wr_drain() {
+    if (wr_next < 3 && pros::millis() - wr_last >= 60) {
+        controller.print(wr_next, 0, "%-14s", wr_lines[wr_next]);
+        wr_next++;
+        wr_last = pros::millis();
+    }
+}
+
 void disabled() {
 
 }
@@ -127,27 +147,26 @@ void opcontrol() {
             toggle_motor.move_voltage(0);
         }
 
-        // TEMP: wall reset test, remove after testing
+        // TEMP: wall reset tests, remove after testing
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y)) {
             bool ok = wall_reset_back(Wall::NEG_Y);
             lemlib::Pose p = chassis.getPose();
-            printf("[wr] ok=%d x=%.2f y=%.2f theta=%.1f\n", ok, p.x, p.y, p.theta);
             controller.rumble(ok ? "." : "---");
+            wr_show("BACK", ok, 'y', p.y, p.theta);
         }
-
-        // TEMP: side reset test, remove after testing
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_X)) {
             bool ok = wall_reset_left(Wall::NEG_X);
             lemlib::Pose p = chassis.getPose();
-            printf("[wr-left] ok=%d x=%.2f y=%.2f theta=%.1f\n", ok, p.x, p.y, p.theta);
             controller.rumble(ok ? "." : "---");
+            wr_show("LEFT", ok, 'x', p.x, p.theta);
         }
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
             bool ok = wall_reset_right(Wall::POS_X);
             lemlib::Pose p = chassis.getPose();
-            printf("[wr-right] ok=%d x=%.2f y=%.2f theta=%.1f\n", ok, p.x, p.y, p.theta);
             controller.rumble(ok ? "." : "---");
+            wr_show("RIGHT", ok, 'x', p.x, p.theta);
         }
+        wr_drain();
 
 
         // drive controls
