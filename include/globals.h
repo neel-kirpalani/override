@@ -27,3 +27,9 @@ extern pros::Imu imu;
 
 // Toggle Mech
 extern pros::Motor toggle_motor;
+
+// Distance Sensors
+extern pros::Distance distBackLeft;
+extern pros::Distance distBackRight;
+extern pros::Distance distLeft;
+extern pros::Distance distRight;
