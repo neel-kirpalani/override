@@ -11,7 +11,8 @@ constexpr double FIELD_HALF_IN = 72.0;
 constexpr double MM_PER_IN = 25.4;
 constexpr double MIN_VALID_MM = 20.0;
 constexpr double MAX_VALID_MM = 1500.0;
-constexpr double MAX_ANGLE_DEG = 20.0;
+constexpr double MAX_ANGLE_DEG = 20.0;       // rear reset: max angle to the wall
+constexpr double MAX_SIDE_ANGLE_DEG = 10.0;  // side reset: max heading error from square
 constexpr int SAMPLES = 5;
 constexpr int SAMPLE_DELAY_MS = 25;
 
@@ -25,6 +26,48 @@ bool read_avg_mm(pros::Distance& s, double& out) {
         pros::delay(SAMPLE_DELAY_MS);
     }
     out = sum / SAMPLES;
+    return true;
+}
+
+// Wrap an angle in degrees to [-180, 180)
+double wrap180(double a) {
+    a = std::fmod(a + 180.0, 360.0);
+    if (a < 0) a += 360.0;
+    return a - 180.0;
+}
+
+// Direction the wall is in, as a LemLib heading (0 = +Y, 90 = +X, clockwise)
+double wall_direction(Wall wall) {
+    switch (wall) {
+        case Wall::POS_Y: return 0;
+        case Wall::POS_X: return 90;
+        case Wall::NEG_Y: return 180;
+        case Wall::NEG_X: return 270;
+    }
+    return 0;
+}
+
+// Shared by left and right. beam_offset_deg: -90 for a left sensor, +90 for a right sensor.
+bool side_reset(pros::Distance& sensor, double from_center_mm, double beam_offset_deg, Wall wall) {
+    double d;
+    if (!read_avg_mm(sensor, d)) return false;
+
+    lemlib::Pose p = chassis.getPose();
+    // Angle between the sensor's beam and the wall's straight-on direction
+    double beam_heading = p.theta + beam_offset_deg;
+    double err_deg = wrap180(beam_heading - wall_direction(wall));
+    if (std::fabs(err_deg) > MAX_SIDE_ANGLE_DEG) return false;  // wrong wall, or not square enough
+
+    double dist_in = (d + from_center_mm) * std::cos(err_deg * PI / 180.0) / MM_PER_IN;
+
+    double x = p.x, y = p.y;
+    switch (wall) {
+        case Wall::NEG_Y: y = -FIELD_HALF_IN + dist_in; break;
+        case Wall::POS_Y: y =  FIELD_HALF_IN - dist_in; break;
+        case Wall::NEG_X: x = -FIELD_HALF_IN + dist_in; break;
+        case Wall::POS_X: x =  FIELD_HALF_IN - dist_in; break;
+    }
+    chassis.setPose(x, y, p.theta);
     return true;
 }
 }  // namespace
@@ -54,4 +97,12 @@ bool wall_reset_back(Wall wall, bool correct_heading) {
     }
     chassis.setPose(x, y, theta);
     return true;
+}
+
+bool wall_reset_left(Wall wall) {
+    return side_reset(distLeft, LEFT_SENSOR_FROM_CENTER_MM, -90.0, wall);
+}
+
+bool wall_reset_right(Wall wall) {
+    return side_reset(distRight, RIGHT_SENSOR_FROM_CENTER_MM, 90.0, wall);
 }
