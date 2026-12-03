@@ -135,6 +135,20 @@ void opcontrol() {
             controller.rumble(ok ? "." : "---");
         }
 
+        // TEMP: side reset test, remove after testing
+        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_X)) {
+            bool ok = wall_reset_left(Wall::NEG_X);
+            lemlib::Pose p = chassis.getPose();
+            printf("[wr-left] ok=%d x=%.2f y=%.2f theta=%.1f\n", ok, p.x, p.y, p.theta);
+            controller.rumble(ok ? "." : "---");
+        }
+        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
+            bool ok = wall_reset_right(Wall::POS_X);
+            lemlib::Pose p = chassis.getPose();
+            printf("[wr-right] ok=%d x=%.2f y=%.2f theta=%.1f\n", ok, p.x, p.y, p.theta);
+            controller.rumble(ok ? "." : "---");
+        }
+
 
         // drive controls
         int leftY = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
@@ -147,3 +161,4 @@ void opcontrol() {
         
     }
 }
+
