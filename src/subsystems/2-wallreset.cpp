@@ -1,0 +1,57 @@
+#include "main.h"
+#include "lemlib/api.hpp"
+#include "globals.h"
+#include "subsystems/drivetrain.h"
+#include "subsystems/wallreset.h"
+#include <cmath>
+
+namespace {
+constexpr double PI = 3.14159265358979323846;
+constexpr double FIELD_HALF_IN = 72.0;
+constexpr double MM_PER_IN = 25.4;
+constexpr double MIN_VALID_MM = 20.0;
+constexpr double MAX_VALID_MM = 1500.0;
+constexpr double MAX_ANGLE_DEG = 20.0;
+constexpr int SAMPLES = 5;
+constexpr int SAMPLE_DELAY_MS = 25;
+
+// Average SAMPLES reads; false if any read is out of range
+bool read_avg_mm(pros::Distance& s, double& out) {
+    double sum = 0;
+    for (int i = 0; i < SAMPLES; i++) {
+        double d = s.get();
+        if (d < MIN_VALID_MM || d > MAX_VALID_MM) return false;
+        sum += d;
+        pros::delay(SAMPLE_DELAY_MS);
+    }
+    out = sum / SAMPLES;
+    return true;
+}
+}  // namespace
+
+bool wall_reset_back(Wall wall, bool correct_heading) {
+    double dL, dR;
+    if (!read_avg_mm(distBackLeft, dL) || !read_avg_mm(distBackRight, dR)) return false;
+
+    double angle = std::atan2(dR - dL, SENSOR_SPACING_MM) * ANGLE_SIGN;  // radians
+    if (std::fabs(angle) > MAX_ANGLE_DEG * PI / 180.0) return false;     // too crooked, or not a flat wall
+
+    double avg_mm = (dL + dR) / 2.0;
+    double center_offset_mm = CENTER_FROM_BACK_EDGE_MM - SENSOR_FROM_BACK_EDGE_MM;
+    double dist_in = (avg_mm + center_offset_mm) * std::cos(angle) / MM_PER_IN;
+
+    lemlib::Pose p = chassis.getPose();
+    double x = p.x, y = p.y, theta = p.theta;
+    double wall_heading = 0;  // heading when square to the wall, facing away from it
+    switch (wall) {
+        case Wall::NEG_Y: y = -FIELD_HALF_IN + dist_in; wall_heading = 0;   break;
+        case Wall::POS_Y: y =  FIELD_HALF_IN - dist_in; wall_heading = 180; break;
+        case Wall::NEG_X: x = -FIELD_HALF_IN + dist_in; wall_heading = 90;  break;
+        case Wall::POS_X: x =  FIELD_HALF_IN - dist_in; wall_heading = 270; break;
+    }
+    if (correct_heading) {
+        theta = std::fmod(wall_heading + angle * 180.0 / PI + 360.0, 360.0);
+    }
+    chassis.setPose(x, y, theta);
+    return true;
+}
