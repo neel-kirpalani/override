@@ -16,22 +16,29 @@ bool toggle_holder_state = false;
 
 // TEMP: wall reset test display, remove after testing
 static char wr_lines[3][16];
-static int wr_next = 3;        // 3 = nothing to print
-static uint32_t wr_last = 0;
+static int wr_next = 3;          // 3 = nothing to print
+static int wr_fails = 0;
+static uint32_t wr_due = 0;      // earliest time (ms) for the next print
 static void wr_show(const char* name, bool ok, char axis, double coord, double theta) {
     snprintf(wr_lines[0], sizeof(wr_lines[0]), "%s %s", name, ok ? "OK" : "FAIL");
     if (ok) snprintf(wr_lines[1], sizeof(wr_lines[1]), "%c=%.2f", axis, coord);
     else    snprintf(wr_lines[1], sizeof(wr_lines[1]), "no change");
     snprintf(wr_lines[2], sizeof(wr_lines[2]), "th=%.1f", theta);
     wr_next = 0;
-    wr_last = pros::millis();  // first line waits 60 ms so the rumble goes out first
+    wr_fails = 0;
+    wr_due = pros::millis() + (ok ? 400 : 900);  // wait for the rumble to finish first
 }
 static void wr_drain() {
-    if (wr_next < 3 && pros::millis() - wr_last >= 60) {
-        controller.print(wr_next, 0, "%-14s", wr_lines[wr_next]);
-        wr_next++;
-        wr_last = pros::millis();
+    if (wr_next >= 3 || pros::millis() < wr_due) return;
+    int32_t r = controller.print(wr_next, 0, "%-14s", wr_lines[wr_next]);
+    if (r == PROS_ERR) {                 // slot busy: retry the same line shortly
+        if (++wr_fails > 15) wr_next = 3;  // give up
+        wr_due = pros::millis() + 60;
+        return;
     }
+    wr_next++;
+    wr_fails = 0;
+    wr_due = pros::millis() + 100;
 }
 
 void disabled() {
