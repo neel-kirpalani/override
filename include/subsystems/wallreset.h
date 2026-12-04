@@ -6,7 +6,7 @@
 // Rear sensors (measured)
 constexpr double SENSOR_SPACING_MM        = 266;  // gap between the two rear sensor faces
 constexpr double SENSOR_FROM_BACK_EDGE_MM = 55;   // rear sensor face inset from the back edge
-constexpr double CENTER_FROM_BACK_EDGE_MM = 217;  // back edge to the turning center
+constexpr double CENTER_FROM_BACK_EDGE_MM = 278;  // back edge to traction wheel center (10.95 in, measured)
 constexpr double ANGLE_SIGN = 1.0;                // +1 or -1: flip if the rear angle comes out with the wrong sign
 
 // Side sensors (PLACEHOLDERS until measured)
