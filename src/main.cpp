@@ -160,6 +160,9 @@ void opcontrol() {
             lemlib::Pose p = chassis.getPose();
             controller.rumble(ok ? "." : "---");
             wr_show("BACK", ok, 'y', p.y, p.theta);
+            if (!ok) {
+                snprintf(wr_lines[1], sizeof(wr_lines[1]), "L=%d R=%d", distBackLeft.get(), distBackRight.get());
+            }
         }
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_X)) {
             bool ok = wall_reset_left(Wall::NEG_X);
