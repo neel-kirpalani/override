@@ -4,6 +4,7 @@
 #include "pros/adi.h"
 #include "pros/imu.h"
 #include "globals.h"
+#include "subsystems/claw.h"
 
 // Controller
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
@@ -21,6 +22,9 @@ pros::MotorGroup cascade_motor({3, 8, -7}, pros::MotorGearset::green, pros::Moto
 // Pneumatics 
 pros::adi::DigitalOut claw_angler('A');
 pros::adi::DigitalOut toggle_holder('B');
+
+// Claw
+pros::Motor claw_motor(CLAW_PORT, CLAW_GEARSET);
 
 // IMU 
 pros::Imu imu(17);
