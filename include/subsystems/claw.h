@@ -13,5 +13,18 @@ constexpr double CLAW_STALL_SPEED_RPM = 10.0;                    // below this s
 constexpr uint32_t CLAW_STALL_CHECK_MS = 300;                    // ignore stalls this long after a press (motor still speeding up)
 // ======================================
 
-// Call every loop. Pass true on the loop where the claw button was newly pressed.
+// The claw runs its own background task (checks every 10 ms), so the stall
+// detection and hold power work in driver control AND while auton drives.
+// The task starts itself on the first call to any function below.
+
+// Auton: close the claw (stops the rollers when a piece is inside). Returns immediately.
+void claw_close();
+// Auton: open the claw (holds open at low power). Returns immediately.
+void claw_open();
+
+// Driver control: call every loop. Pass true on the loop where the claw button was newly pressed.
 void claw_update(bool toggle_pressed);
+
+// Optional: start the background task early (e.g. in initialize()). Safe to call more than once.
+void claw_init();
+
