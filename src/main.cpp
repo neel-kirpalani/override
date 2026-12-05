@@ -7,6 +7,7 @@
 #include "subsystems/cascade.h"
 #include "subsystems/screen.h"
 #include "subsystems/wallreset.h"
+#include "subsystems/claw.h"
 #include "mvlib/api.hpp"
 #include "mvlib/Optional/lemlib.hpp"
 
@@ -139,8 +140,11 @@ void opcontrol() {
 
         // Pneumatics
 
-        //Claw angler
-        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1)) {
+        // Claw (motor + rollers), L1 toggles open/close
+        claw_update(controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1));
+
+        //Claw angler (moved from L1 to UP)
+        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_UP)) {
             claw_angler_state = !claw_angler_state;
             claw_angler.set_value(claw_angler_state);
         }
