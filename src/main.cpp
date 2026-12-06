@@ -92,10 +92,6 @@ void opcontrol() {
     bool cue1_fired = false;
     bool cue2_fired = false;
 
-    // Start the match clock shown on the STATUS tab. PROS has no match clock,
-    // so elapsed driver time is measured from here.
-    screen_match_start();
-
     left_motor_group.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
     right_motor_group.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
     // Match clock for the rumble cues below. Stamped once, here, so the cues
@@ -160,6 +156,7 @@ void opcontrol() {
 
         // TEMP: wall reset tests, remove after testing
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y)) {
+            lemlib::Pose pre = chassis.getPose();
             bool ok = wall_reset_back(Wall::NEG_Y);
             lemlib::Pose p = chassis.getPose();
             controller.rumble(ok ? "." : "---");
@@ -167,18 +164,23 @@ void opcontrol() {
             if (!ok) {
                 snprintf(wr_lines[1], sizeof(wr_lines[1]), "L=%d R=%d", distBackLeft.get(), distBackRight.get());
             }
+            screen_report_reset("BACK", ok, 'y', p.y - pre.y, distBackLeft.get(), distBackRight.get());
         }
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_X)) {
+            lemlib::Pose pre = chassis.getPose();
             bool ok = wall_reset_left(Wall::NEG_X);
             lemlib::Pose p = chassis.getPose();
             controller.rumble(ok ? "." : "---");
             wr_show("LEFT", ok, 'x', p.x, p.theta);
+            screen_report_reset("LEFT", ok, 'x', p.x - pre.x, distLeft.get(), -1);
         }
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
+            lemlib::Pose pre = chassis.getPose();
             bool ok = wall_reset_right(Wall::POS_X);
             lemlib::Pose p = chassis.getPose();
             controller.rumble(ok ? "." : "---");
             wr_show("RIGHT", ok, 'x', p.x, p.theta);
+            screen_report_reset("RIGHT", ok, 'x', p.x - pre.x, distRight.get(), -1);
         }
         wr_drain();
 
@@ -194,4 +196,5 @@ void opcontrol() {
         
     }
 }
+
 
