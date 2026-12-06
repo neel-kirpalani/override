@@ -20,6 +20,7 @@ static char wr_lines[3][16];
 static int wr_next = 3;          // 3 = nothing to print
 static int wr_fails = 0;
 static uint32_t wr_due = 0;      // earliest time (ms) for the next print
+static uint32_t wr_hold_until = 0; // keep a finished result on screen until now
 static void wr_show(const char* name, bool ok, char axis, double coord, double theta) {
     snprintf(wr_lines[0], sizeof(wr_lines[0]), "%s %s", name, ok ? "OK" : "FAIL");
     if (ok) snprintf(wr_lines[1], sizeof(wr_lines[1]), "%c=%.2f", axis, coord);
@@ -40,6 +41,41 @@ static void wr_drain() {
     wr_next++;
     wr_fails = 0;
     wr_due = pros::millis() + 100;
+    if (wr_next == 3) wr_hold_until = pros::millis() + 4000; // result stays 4 s
+}
+
+// Live pose readout on the controller screen. The controller LCD is 3 lines
+// of about 19 characters, and the link accepts roughly one printed line every
+// 50 ms, so this prints one line at a time, spaced out, cycling X, Y, heading.
+// It pauses while a wall-reset test result is on the screen (the TEMP wr code
+// above; when that code is removed, delete the wr_ check below too).
+static void pose_task_fn() {
+    uint32_t due = 0;
+    int line = 0;
+    while (true) {
+        if (wr_next < 3 || pros::millis() < wr_hold_until) {
+            pros::delay(100);
+            continue;
+        }
+        if (pros::millis() < due) {
+            pros::delay(10);
+            continue;
+        }
+        lemlib::Pose p = chassis.getPose();
+        int32_t r;
+        switch (line) {
+            case 0:  r = controller.print(0, 0, "X: %.2f   ", p.x);     break;
+            case 1:  r = controller.print(1, 0, "Y: %.2f   ", p.y);     break;
+            default: r = controller.print(2, 0, "H: %.1f   ", p.theta); break;
+        }
+        if (r == PROS_ERR) {
+            due = pros::millis() + 60;   // line slot busy, retry shortly
+        } else {
+            line = (line + 1) % 3;
+            due = pros::millis() + 120;  // full X/Y/H refresh about 3x a second
+        }
+        pros::delay(10);
+    }
 }
 
 void disabled() {
@@ -74,6 +110,10 @@ void initialize() {
         .rightDrivetrain = &right_motor_group
     });
     logger.start();
+
+    // Start the controller-screen live pose readout (runs in every phase:
+    // disabled, autonomous and driver control).
+    pros::Task pose_task(pose_task_fn);
 
 }
 
@@ -196,5 +236,6 @@ void opcontrol() {
         
     }
 }
+
 
 
