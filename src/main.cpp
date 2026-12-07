@@ -27,11 +27,16 @@ static void pose_task_fn() {
             continue;
         }
         lemlib::Pose p = chassis.getPose();
+        // Display heading as 0..360 only: LemLib's theta is unwrapped, so it
+        // goes negative or past 360 as the robot spins.
+        double hdg = p.theta;
+        while (hdg < 0) hdg += 360;
+        while (hdg >= 360) hdg -= 360;
         int32_t r;
         switch (line) {
             case 0:  r = controller.print(0, 0, "X: %.2f   ", p.x);     break;
             case 1:  r = controller.print(1, 0, "Y: %.2f   ", p.y);     break;
-            default: r = controller.print(2, 0, "H: %.1f   ", p.theta); break;
+            default: r = controller.print(2, 0, "H: %.1f   ", hdg);     break;
         }
         if (r == PROS_ERR) {
             due = pros::millis() + 60;   // line slot busy, retry shortly
@@ -171,6 +176,7 @@ void opcontrol() {
         
     }
 }
+
 
 
 
