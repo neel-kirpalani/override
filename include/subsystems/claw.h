@@ -3,7 +3,7 @@
 #include "globals.h"
 
 // ===== CLAW SETTINGS (edit these) =====
-constexpr int8_t CLAW_PORT = 4;                                  // smart port of the claw motor
+constexpr int8_t CLAW_PORT = 5;                                  // smart port of the claw motor
 constexpr pros::MotorGearset CLAW_GEARSET = pros::MotorGearset::green;  // UNKNOWN: set to red / green / blue to match the cartridge
 constexpr bool CLAW_FORWARD_OPENS = true;                        // true: motor forward opens the claw. Flip if it runs the wrong way
 constexpr int CLAW_CLOSE_POWER = 127;                            // roller/close power, -127 to 127 (always positive here)

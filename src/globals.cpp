@@ -10,7 +10,7 @@
 pros::Controller controller(pros::E_CONTROLLER_MASTER);
 
 // Drivebase 
-pros::MotorGroup left_motor_group({13,-12}, pros::MotorGearset::blue);
+pros::MotorGroup left_motor_group({-13,14}, pros::MotorGearset::blue);
 pros::MotorGroup right_motor_group({19, -20}, pros::MotorGearset::blue);
 
 // Toggle Mech

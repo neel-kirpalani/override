@@ -39,9 +39,9 @@ lemlib::ControllerSettings lateral_controller(
 
 // Angular PID controller
 lemlib::ControllerSettings angular_controller(
-    3,   // kP
+    2,   // kP
     0,   // kI
-    20,  // kD
+    10,  // kD
     0,   // anti windup
     0,   // small error range (deg)
     0,   // small error timeout (ms)

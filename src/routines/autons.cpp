@@ -7,12 +7,8 @@
 
 void angular_PID_tune() {
     chassis.setPose(0, 0, 0);
-    pros::delay(200);
-    chassis.turnToHeading(90, 2000);
-    pros::delay(200);
-    chassis.turnToHeading(180, 2000);
-    pros::delay(200);
-    chassis.turnToHeading(0, 2000);   
+    
+    chassis.turnToHeading(180, 2000);   
 }
 
 
