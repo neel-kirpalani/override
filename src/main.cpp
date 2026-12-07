@@ -15,48 +15,13 @@
 bool claw_angler_state = false;
 bool toggle_holder_state = false;
 
-// TEMP: wall reset test display, remove after testing
-static char wr_lines[3][16];
-static int wr_next = 3;          // 3 = nothing to print
-static int wr_fails = 0;
-static uint32_t wr_due = 0;      // earliest time (ms) for the next print
-static uint32_t wr_hold_until = 0; // keep a finished result on screen until now
-static void wr_show(const char* name, bool ok, char axis, double coord, double theta) {
-    snprintf(wr_lines[0], sizeof(wr_lines[0]), "%s %s", name, ok ? "OK" : "FAIL");
-    if (ok) snprintf(wr_lines[1], sizeof(wr_lines[1]), "%c=%.2f", axis, coord);
-    else    snprintf(wr_lines[1], sizeof(wr_lines[1]), "no change");
-    snprintf(wr_lines[2], sizeof(wr_lines[2]), "th=%.1f", theta);
-    wr_next = 0;
-    wr_fails = 0;
-    wr_due = pros::millis() + (ok ? 400 : 900);  // wait for the rumble to finish first
-}
-static void wr_drain() {
-    if (wr_next >= 3 || pros::millis() < wr_due) return;
-    int32_t r = controller.print(wr_next, 0, "%-14s", wr_lines[wr_next]);
-    if (r == PROS_ERR) {                 // slot busy: retry the same line shortly
-        if (++wr_fails > 15) wr_next = 3;  // give up
-        wr_due = pros::millis() + 60;
-        return;
-    }
-    wr_next++;
-    wr_fails = 0;
-    wr_due = pros::millis() + 100;
-    if (wr_next == 3) wr_hold_until = pros::millis() + 4000; // result stays 4 s
-}
-
 // Live pose readout on the controller screen. The controller LCD is 3 lines
 // of about 19 characters, and the link accepts roughly one printed line every
 // 50 ms, so this prints one line at a time, spaced out, cycling X, Y, heading.
-// It pauses while a wall-reset test result is on the screen (the TEMP wr code
-// above; when that code is removed, delete the wr_ check below too).
 static void pose_task_fn() {
     uint32_t due = 0;
     int line = 0;
     while (true) {
-        if (wr_next < 3 || pros::millis() < wr_hold_until) {
-            pros::delay(100);
-            continue;
-        }
         if (pros::millis() < due) {
             pros::delay(10);
             continue;
@@ -195,37 +160,6 @@ void opcontrol() {
             toggle_motor.move_voltage(0);
         }
 
-        // TEMP: wall reset tests, remove after testing
-        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_Y)) {
-            lemlib::Pose pre = chassis.getPose();
-            bool ok = wall_reset_back(Wall::NEG_Y);
-            lemlib::Pose p = chassis.getPose();
-            controller.rumble(ok ? "." : "---");
-            wr_show("BACK", ok, 'y', p.y, p.theta);
-            if (!ok) {
-                snprintf(wr_lines[1], sizeof(wr_lines[1]), "L=%d R=%d", distBackLeft.get(), distBackRight.get());
-            }
-            screen_report_reset("BACK", ok, 'y', p.y - pre.y, distBackLeft.get(), distBackRight.get());
-        }
-        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_X)) {
-            lemlib::Pose pre = chassis.getPose();
-            bool ok = wall_reset_left(Wall::NEG_X);
-            lemlib::Pose p = chassis.getPose();
-            controller.rumble(ok ? "." : "---");
-            wr_show("LEFT", ok, 'x', p.x, p.theta);
-            screen_report_reset("LEFT", ok, 'x', p.x - pre.x, distLeft.get(), -1);
-        }
-        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
-            lemlib::Pose pre = chassis.getPose();
-            bool ok = wall_reset_right(Wall::POS_X);
-            lemlib::Pose p = chassis.getPose();
-            controller.rumble(ok ? "." : "---");
-            wr_show("RIGHT", ok, 'x', p.x, p.theta);
-            screen_report_reset("RIGHT", ok, 'x', p.x - pre.x, distRight.get(), -1);
-        }
-        wr_drain();
-
-
         // drive controls
         int leftY = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
         int rightX = controller.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X);
@@ -237,6 +171,7 @@ void opcontrol() {
         
     }
 }
+
 
 
 
