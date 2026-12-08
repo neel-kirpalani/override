@@ -161,6 +161,8 @@ void opcontrol() {
         }
         if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2)) {
             toggle_motor.move_voltage(12000);
+        } else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_LEFT)) {
+            toggle_motor.move_voltage(-12000);
         } else {
             toggle_motor.move_voltage(0);
         }
@@ -176,6 +178,7 @@ void opcontrol() {
         
     }
 }
+
 
 
 
