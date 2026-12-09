@@ -15,6 +15,7 @@
 bool claw_angler_state = false;
 bool toggle_holder_state = false;
 
+
 // Live pose readout on the controller screen. The controller LCD is 3 lines
 // of about 19 characters, and the link accepts roughly one printed line every
 // 50 ms, so this prints one line at a time, spaced out, cycling X, Y, heading.
@@ -88,7 +89,7 @@ void initialize() {
 }
 
 void autonomous() {
-    angular_PID_tune();
+    lateral_PID_tune();
     
 }
 
@@ -150,6 +151,10 @@ void opcontrol() {
         // Claw (motor + rollers), L1 toggles open/close
         claw_update(controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1));
 
+        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
+            autonomous();
+        }
+
         //Claw angler (moved from L1 to UP)
         if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_UP)) {
             claw_angler_state = !claw_angler_state;
@@ -166,6 +171,7 @@ void opcontrol() {
         } else {
             toggle_motor.move_voltage(0);
         }
+        
 
         // drive controls
         int leftY = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
