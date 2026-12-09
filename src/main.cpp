@@ -6,12 +6,48 @@
 #include "routines/skills.h"
 #include "subsystems/cascade.h"
 #include "subsystems/screen.h"
+#include "subsystems/wallreset.h"
+#include "subsystems/claw.h"
 #include "mvlib/api.hpp"
 #include "mvlib/Optional/lemlib.hpp"
 
 
 bool claw_angler_state = false;
 bool toggle_holder_state = false;
+
+
+// Live pose readout on the controller screen. The controller LCD is 3 lines
+// of about 19 characters, and the link accepts roughly one printed line every
+// 50 ms, so this prints one line at a time, spaced out, cycling X, Y, heading.
+static void pose_task_fn() {
+    uint32_t due = 0;
+    int line = 0;
+    while (true) {
+        if (pros::millis() < due) {
+            pros::delay(10);
+            continue;
+        }
+        lemlib::Pose p = chassis.getPose();
+        // Display heading as 0..360 only: LemLib's theta is unwrapped, so it
+        // goes negative or past 360 as the robot spins.
+        double hdg = p.theta;
+        while (hdg < 0) hdg += 360;
+        while (hdg >= 360) hdg -= 360;
+        int32_t r;
+        switch (line) {
+            case 0:  r = controller.print(0, 0, "X: %.2f   ", p.x);     break;
+            case 1:  r = controller.print(1, 0, "Y: %.2f   ", p.y);     break;
+            default: r = controller.print(2, 0, "H: %.1f   ", hdg);     break;
+        }
+        if (r == PROS_ERR) {
+            due = pros::millis() + 60;   // line slot busy, retry shortly
+        } else {
+            line = (line + 1) % 3;
+            due = pros::millis() + 120;  // full X/Y/H refresh about 3x a second
+        }
+        pros::delay(10);
+    }
+}
 
 void disabled() {
 
@@ -46,9 +82,14 @@ void initialize() {
     });
     logger.start();
 
+    // Start the controller-screen live pose readout (runs in every phase:
+    // disabled, autonomous and driver control).
+    pros::Task pose_task(pose_task_fn);
+
 }
 
 void autonomous() {
+    lateral_PID_tune();
     
 }
 
@@ -62,10 +103,6 @@ void opcontrol() {
     // One flag per cue so each rumble fires on exactly one loop iteration.
     bool cue1_fired = false;
     bool cue2_fired = false;
-
-    // Start the match clock shown on the STATUS tab. PROS has no match clock,
-    // so elapsed driver time is measured from here.
-    screen_match_start();
 
     left_motor_group.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
     right_motor_group.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
@@ -111,8 +148,15 @@ void opcontrol() {
 
         // Pneumatics
 
-        //Claw angler
-        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1)) {
+        // Claw (motor + rollers), L1 toggles open/close
+        claw_update(controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1));
+
+        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
+            autonomous();
+        }
+
+        //Claw angler (moved from L1 to UP)
+        if (controller.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_UP)) {
             claw_angler_state = !claw_angler_state;
             claw_angler.set_value(claw_angler_state);
         }
@@ -122,10 +166,12 @@ void opcontrol() {
         }
         if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_L2)) {
             toggle_motor.move_voltage(12000);
+        } else if (controller.get_digital(pros::E_CONTROLLER_DIGITAL_LEFT)) {
+            toggle_motor.move_voltage(-12000);
         } else {
             toggle_motor.move_voltage(0);
         }
-
+        
 
         // drive controls
         int leftY = controller.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
@@ -138,3 +184,9 @@ void opcontrol() {
         
     }
 }
+
+
+
+
+
+

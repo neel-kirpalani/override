@@ -10,7 +10,7 @@ lemlib::Drivetrain drivetrain(
     10.816,                          // track width
     lemlib::Omniwheel::NEW_275,      // wheel type
     450,                             // drivetrain rpm
-    8                                // horizontal drift
+    2                                // horizontal drift
 );
 
 
@@ -26,22 +26,22 @@ lemlib::OdomSensors odomSensors(
 
 // Lateral PID controller
 lemlib::ControllerSettings lateral_controller(
-    8,   // kP
+    7,   // kP
     0,   // kI
-    3,   // kD
+    8,   // kD
     0,   // anti windup
     0,   // small error range (in)
     0,   // small error timeout (ms)
     0,   // large error range (in)
     0,   // large error timeout (ms)
-    100    // max acceleration
+    80    // max acceleration
 );
 
 // Angular PID controller
 lemlib::ControllerSettings angular_controller(
-    3,   // kP
-    0,   // kI
-    20,  // kD
+    4.5,   // kP
+    0.006,   // kI
+    13.35,  // kD
     0,   // anti windup
     0,   // small error range (deg)
     0,   // small error timeout (ms)
